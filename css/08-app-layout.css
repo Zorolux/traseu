@@ -1,0 +1,48 @@
+/* Layout de aplicație: hartă full-screen, sheet, FAB, viteză, fișa punctului, toast */
+html,body{height:100%}
+body{padding-bottom:0;overflow:hidden}
+.mapc{position:fixed;inset:0;z-index:1;border-radius:0;margin:0;padding:0;overflow:hidden}
+#map{height:100%;min-height:0}
+#mx{display:none}
+h1{font-size:28px}
+#chip{max-width:44%}
+.hrow{gap:8px}
+#stg,#gpsb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--hl),0 2px 10px rgba(0,0,0,.08);font-size:19px}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:88vh;z-index:25;display:flex;flex-direction:column;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(34px);backdrop-filter:saturate(180%) blur(34px);border-radius:30px 30px 0 0;box-shadow:var(--hl),0 -10px 40px rgba(0,0,0,.2);transition:transform .38s cubic-bezier(.2,.9,.3,1);will-change:transform}
+#sheet[hidden]{display:none}
+#sgr{flex:none;padding:10px 0 8px;touch-action:none}
+#sgr i{display:block;width:40px;height:5px;border-radius:3px;background:var(--m);opacity:.45;margin:0 auto}
+#sheet #bar{position:static;margin:0 14px 10px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none;touch-action:none}
+#sheet #ask{margin:0 14px 10px}
+#main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(70px + env(safe-area-inset-bottom,0px))}
+#list{max-height:none;overflow:visible}
+#fab{position:fixed;top:auto;right:14px;z-index:24}
+#nvp{display:block;color:var(--m);font-size:13px;line-height:1.2;margin-top:2px}
+#spd{position:fixed;left:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:60;width:68px;height:68px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--hl),var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#spd b{font-size:22px;line-height:1}#spd small{font-size:10px;color:var(--m)}
+.nvb button.on{background:var(--a);color:#fff}
+.maplibregl-ctrl-top-right{margin-top:calc(env(safe-area-inset-top,0px) + 118px)}
+.maplibregl-ctrl-top-left{margin-top:calc(env(safe-area-inset-top,0px) + 118px)}
+.maplibregl-ctrl-group{border-radius:14px!important;overflow:hidden}
+#f3{position:fixed;top:auto;right:14px;z-index:24;font-size:14px;font-weight:800}
+#lim{position:fixed;left:16px;bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:60;width:62px;height:62px;border-radius:50%;background:#fff;color:#000;border:6px solid #e53935;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;letter-spacing:-1px}
+#lim[hidden]{display:none}
+#lim.over{animation:blink .7s infinite}
+@keyframes blink{50%{background:#ffcdd2}}
+#spd.over{background:var(--r)}#spd.over b,#spd.over small{color:#fff}
+#pc,#dc{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:35;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(34px);backdrop-filter:saturate(180%) blur(34px);border-radius:30px;padding:16px;box-shadow:var(--hl),var(--sh);transform:translateY(150%);transition:transform .4s cubic-bezier(.2,.9,.3,1)}
+#pc.on,#dc.on{transform:none}
+.pch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pch b{display:block;font-size:21px;font-weight:700;letter-spacing:-.5px;overflow-wrap:anywhere}
+#pcx,#dcx{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:var(--as);color:var(--m);font-weight:700}
+#pcd{max-height:100px;overflow:auto;margin-top:10px;font-size:14px;opacity:.85}
+#pcd:empty{display:none}
+.pca{display:flex;gap:8px;flex-wrap:wrap}
+.pca .btn{flex:1 1 40%;width:auto;margin-top:12px;text-align:center;text-decoration:none;display:block}
+.pca .btn[hidden]{display:none}
+#pcn2,#dcn2{flex-basis:100%;margin-top:14px}
+#rb{position:fixed;right:14px;z-index:30;display:flex;flex-direction:column;gap:12px;bottom:300px}
+#rb .mb{position:static;width:48px;height:48px;display:grid;place-content:center;font-size:17px;font-weight:700}
+#rb .mb[hidden]{display:none}
+#mt{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:40;background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:18px;padding:12px 14px;font-size:13px;box-shadow:var(--hl),var(--sh)}
+#mt.on{display:block}
