@@ -2,8 +2,10 @@
 const reasonGen=c=>c==="ROAD_WORK"?"lucrărilor":c==="ROAD_CLOSURE"?"unui drum închis":c==="JAM"?"aglomerației":"traficului";
 async function osrmMatrix(all){
   if(all.length>100)return null;
-  try{const r=await fetch("https://router.project-osrm.org/table/v1/driving/"+all.map(p=>p.lon+","+p.lat).join(";")+"?annotations=duration"),j=await r.json();return j.code==="Ok"?j.durations:null}catch(e){return null}
+  try{const j=await osrmGet("/table/v1/driving/"+all.map(p=>p.lon+","+p.lat).join(";")+"?annotations=duration");return j.durations}catch(e){return null}
 }
+/* geometria rutei TomTom ([lon,lat]), fără punctele duplicate dintre tronsoane */
+function ttPts(R){const o=[];try{(R.legs||[]).forEach(l=>(l.points||[]).forEach(p=>{const c=[p.longitude,p.latitude],q=o[o.length-1];if(!q||q[0]!==c[0]||q[1]!==c[1])o.push(c)}))}catch(e){}return o}
 async function osrm(list,rt,fixed){
   const all=[start,...list];let ord;
   if(fixed)ord=all.map((_,i)=>i);
@@ -13,8 +15,7 @@ async function osrm(list,rt,fixed){
     ord=nearestOrder(all,T);
   }
   const seq=ord.map(i=>all[i]);if(rt)seq.push(start);
-  const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.lon+","+p.lat).join(";")+"?overview=full&geometries=geojson&steps=false");
-  const j=await r.json();if(j.code!=="Ok")throw new Error(j.code);
+  const j=await osrmGet("/route/v1/driving/"+seq.map(p=>p.lon+","+p.lat).join(";")+"?overview=full&geometries=geojson&steps=false");
   const t=j.routes[0],res={route:seq,legs:t.legs,dist:t.distance,dur:t.duration,approx:false,geo:simp(t.geometry.coordinates)};
   /* timp real cu trafic live (TomTom), dacă ai cheie */
   if(ttKey&&!ttOff&&seq.length<=150){
@@ -22,10 +23,10 @@ async function osrm(list,rt,fixed){
     if(!s0){
       try{
         const rr=await ttRoute(seq,true);
-        if(!ttBad(rr)&&rr.ok){const jj=await rr.json(),R=jj.routes&&jj.routes[0];if(R&&R.summary){s0={dur:R.summary.travelTimeInSeconds,delay:R.summary.trafficDelayInSeconds||0,legs:(R.legs||[]).map(l=>l.summary.travelTimeInSeconds),legD:(R.legs||[]).map(l=>l.summary.trafficDelayInSeconds||0),hot:ttHot(R),tf:ttSegs(R)};ttCache.set(k,{t:Date.now(),v:s0})}}
+        if(!ttBad(rr)&&rr.ok){const jj=await rr.json(),R=jj.routes&&jj.routes[0];if(R&&R.summary){s0={dur:R.summary.travelTimeInSeconds,delay:R.summary.trafficDelayInSeconds||0,legs:(R.legs||[]).map(l=>l.summary.travelTimeInSeconds),legD:(R.legs||[]).map(l=>l.summary.trafficDelayInSeconds||0),legL:(R.legs||[]).map(l=>l.summary.lengthInMeters),len:R.summary.lengthInMeters,pts:ttPts(R),hot:ttHot(R),tf:ttSegs(R)};ttCache.set(k,{t:Date.now(),v:s0})}}
       }catch(e){}
     }
-    if(s0){res.dur=s0.dur;res.delay=s0.delay;res.live=true;res.hot=s0.hot||null;res.tf=s0.tf?tfOnGeo(s0.tf,res.geo,0):null;if(s0.legs.length===res.legs.length)res.legs=res.legs.map((l,i)=>({...l,duration:s0.legs[i],delay:(s0.legD||[])[i]||0}))}
+    if(s0){if(s0.pts&&s0.pts.length>1){res.geo=simp(s0.pts);if(s0.len)res.dist=s0.len}res.dur=s0.dur;res.delay=s0.delay;res.live=true;res.hot=s0.hot||null;res.tf=s0.tf?tfOnGeo(s0.tf,res.geo,0):null;if(s0.legs.length===res.legs.length)res.legs=res.legs.map((l,i)=>({...l,duration:s0.legs[i],delay:(s0.legD||[])[i]||0,distance:(s0.legL||[])[i]??l.distance}))}
   }
   return res;
 }

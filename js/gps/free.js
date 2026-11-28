@@ -26,8 +26,8 @@ function paintDc(){
 async function destEta(dd){
   if(!start)return;
   try{
-    const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+start.lon+","+start.lat+";"+dd.lon+","+dd.lat+"?overview=false"),j=await r.json();
-    if(j.code==="Ok"&&dest===dd){dd.dist=j.routes[0].distance;dd.dur=j.routes[0].duration;paintDc()}
+    const j=await osrmGet("/route/v1/driving/"+start.lon+","+start.lat+";"+dd.lon+","+dd.lat+"?overview=false");
+    if(dest===dd){dd.dist=j.routes[0].distance;dd.dur=j.routes[0].duration;paintDc()}
   }catch(e){}
 }
 function setDest(d,o){
