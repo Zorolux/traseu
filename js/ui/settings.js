@@ -21,6 +21,14 @@ function paintCfg(){
   }));
 }
 setInterval(applyTheme,600000);
+/* Keep the app header available even if a preview left its hidden flag set. */
+const header=$("top");
+if(header){
+  header.hidden=false;
+  const headerVisibilityFix=document.createElement("style");
+  headerVisibilityFix.textContent="#top[hidden]{display:block!important}";
+  document.head.appendChild(headerVisibilityFix);
+}
 /* Bind the primary action before optional controls so missing markup can't disable Settings. */
 const settingsButton=$("stg");
 if(settingsButton)settingsButton.onclick=()=>openSheet("v-set");
