@@ -21,7 +21,21 @@ function paintCfg(){
   }));
 }
 setInterval(applyTheme,600000);
-/* Keep the app header visible and above the map, even after a demo/navigation state. */
+function showSettings(){
+  const overlay=$("sh");
+  const view=$("v-set");
+  if(!overlay||!view)return;
+  document.querySelectorAll(".vw").forEach(x=>{x.hidden=x!==view});
+  overlay.hidden=false;
+  overlay.classList.add("on");
+  overlay.style.setProperty("display","block","important");
+  overlay.style.setProperty("visibility","visible","important");
+  overlay.style.setProperty("opacity","1","important");
+  overlay.style.setProperty("pointer-events","auto","important");
+  overlay.style.setProperty("z-index","2000","important");
+  try{paintCfg()}catch(e){console.error("Nu s-au putut inițializa setările",e)}
+}
+/* Keep the app header visible and above the map. */
 const header=$("top");
 if(header){
   header.hidden=false;
@@ -33,21 +47,19 @@ if(header){
   header.style.setProperty("right","0","important");
   header.style.setProperty("z-index","1000","important");
 }
-/* Make Settings work via a capture-phase listener, independently of other handlers. */
-document.addEventListener("click",e=>{
+/* Handle touch and click at document capture so other UI handlers can't swallow Settings. */
+function handleSettingsActivation(e){
   const button=e.target&&e.target.closest?e.target.closest("#stg"):null;
   if(!button)return;
-  e.preventDefault();e.stopImmediatePropagation();
-  const overlay=$("sh");
-  if(!overlay)return;
-  if(typeof openSheet==="function")openSheet("v-set");
-  else{
-    document.querySelectorAll(".vw").forEach(x=>x.hidden=x.id!=="v-set");
-    overlay.classList.add("on");
-  }
-},true);
+  e.preventDefault();
+  e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+  showSettings();
+}
+document.addEventListener("pointerup",handleSettingsActivation,true);
+document.addEventListener("click",handleSettingsActivation,true);
 const settingsButton=$("stg");
-if(settingsButton)settingsButton.onclick=()=>{if(typeof openSheet==="function")openSheet("v-set")};
+if(settingsButton)settingsButton.onclick=showSettings;
 const bind=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
 bind("tdemo",()=>{if(typeof startTrafficDemo==="function")startTrafficDemo()});
 bind("sgrefresh",()=>{if(typeof refreshRoadData==="function")refreshRoadData()});
