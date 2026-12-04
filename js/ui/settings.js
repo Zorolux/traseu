@@ -21,17 +21,33 @@ function paintCfg(){
   }));
 }
 setInterval(applyTheme,600000);
-/* Keep the app header available even if a preview left its hidden flag set. */
+/* Keep the app header visible and above the map, even after a demo/navigation state. */
 const header=$("top");
 if(header){
   header.hidden=false;
-  const headerVisibilityFix=document.createElement("style");
-  headerVisibilityFix.textContent="#top[hidden]{display:block!important}";
-  document.head.appendChild(headerVisibilityFix);
+  header.style.setProperty("display","block","important");
+  header.style.setProperty("visibility","visible","important");
+  header.style.setProperty("position","fixed","important");
+  header.style.setProperty("top","0","important");
+  header.style.setProperty("left","0","important");
+  header.style.setProperty("right","0","important");
+  header.style.setProperty("z-index","1000","important");
 }
-/* Bind the primary action before optional controls so missing markup can't disable Settings. */
+/* Make Settings work via a capture-phase listener, independently of other handlers. */
+document.addEventListener("click",e=>{
+  const button=e.target&&e.target.closest?e.target.closest("#stg"):null;
+  if(!button)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const overlay=$("sh");
+  if(!overlay)return;
+  if(typeof openSheet==="function")openSheet("v-set");
+  else{
+    document.querySelectorAll(".vw").forEach(x=>x.hidden=x.id!=="v-set");
+    overlay.classList.add("on");
+  }
+},true);
 const settingsButton=$("stg");
-if(settingsButton)settingsButton.onclick=()=>openSheet("v-set");
+if(settingsButton)settingsButton.onclick=()=>{if(typeof openSheet==="function")openSheet("v-set")};
 const bind=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
 bind("tdemo",()=>{if(typeof startTrafficDemo==="function")startTrafficDemo()});
 bind("sgrefresh",()=>{if(typeof refreshRoadData==="function")refreshRoadData()});
