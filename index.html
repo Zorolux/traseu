@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="css/12-gps.css">
 </head>
 <body>
-<input type="file" id="f" class="hid" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml" multiple>
+<input type="file" id="f" class="hid" multiple>
 
   <div class="mapc" id="mapc" hidden><div id="map"></div><button class="mb" id="mx">⤢</button><div id="lastp" hidden></div></div>
 <div id="rb"><button class="mb" id="f4" hidden>🛰</button><button class="mb" id="f3" hidden>3D</button><button class="mb" id="fab" hidden>📍</button></div>
@@ -92,7 +92,7 @@
   </div>
   <div class="card" id="gtc">
     <div class="ct"><b>Traseu GPS</b><span class="m" id="gtn"></span></div>
-    <div class="m" id="gte">Planifică un traseu cu mai multe opriri: apasă „＋” lângă un rezultat al căutării sau în fișa unui punct ales pe hartă. Poți adăuga și punctele tale selectate.</div>
+    <div class="m" id="gte">Planifică un traseu cu mai multe opriri: apasă „＋” lângă un rezultat al căutării sau în fișa unui punct ales pe hartă. Poți adăuga și punctele tale se[...]
     <div class="gl" id="gtl"></div>
     <div class="m" id="gts"></div>
     <button class="btn" id="gtgo" hidden>🧭 Navighează traseul</button>
@@ -117,22 +117,22 @@
 <div id="pc">
   <div class="pch"><div><b id="pcn"></b><span class="m" id="pcs"></span></div><button id="pcx">✕</button></div>
   <div id="pcd"></div>
-  <div class="pca"><button class="btn" id="pcn2">🧭 Navighează</button><button class="btn l" id="pct">Adaugă la traseu</button><button class="btn l" id="pcb">Start de aici</button><a class="btn l" id="pcp" hidden>Sună</a></div>
+  <div class="pca"><button class="btn" id="pcn2">🧭 Navighează</button><button class="btn l" id="pct">Adaugă la traseu</button><button class="btn l" id="pcb">Start de aici</button><a class="b[...]
 </div>
 
 <div id="dc">
   <div class="pch"><div><b id="dcn"></b><span class="m" id="dcs"></span></div><button id="dcx">✕</button></div>
-  <div class="pca"><button class="btn" id="dcn2">🧭 Navighează</button><button class="btn l" id="dcg">＋ În traseul GPS</button><button class="btn l" id="dct">Salvează în puncte</button></div>
+  <div class="pca"><button class="btn" id="dcn2">🧭 Navighează</button><button class="btn l" id="dcg">＋ În traseul GPS</button><button class="btn l" id="dct">Salvează în puncte</button></[...]
 </div>
 <div id="pkb" hidden><span>📍 Atinge harta ca să alegi destinația</span><button id="pkx" aria-label="Renunță">✕</button></div>
 <div id="mt"></div>
 
 <div id="nv" hidden>
-  <div class="nvt"><div id="nvl" hidden></div><span id="nvi">↑</span><div class="nvc"><div class="nvh"><b id="nvd">—</b><em id="nvv"></em></div><span id="nvx"></span><span id="nvp"></span></div></div>
+  <div class="nvt"><div id="nvl" hidden></div><span id="nvi">↑</span><div class="nvc"><div class="nvh"><b id="nvd">—</b><em id="nvv"></em></div><span id="nvx"></span><span id="nvp"></span></d[...]
   <div id="arr" hidden></div>
   <div id="lim" hidden>50</div>
   <div id="spd"><b>0</b><small>km/h</small></div>
-  <div class="nvb"><div id="dlyn" class="dly" hidden></div><div class="nvn2"><b id="nvn"></b><span id="nvf" hidden></span></div><div class="nvrow"><div class="chip eta"><b id="nve">—</b><small>sosire</small></div><div class="chip"><b id="nvq">—</b><small>rămas</small></div><div class="chip"><b id="nvk">—</b><small>distanță</small></div><button id="nvs">Oprește</button></div></div>
+  <div class="nvb"><div id="dlyn" class="dly" hidden></div><div class="nvn2"><b id="nvn"></b><span id="nvf" hidden></span></div><div class="nvrow"><div class="chip eta"><b id="nve">—</b><small>[...]
   <div id="nvz"><button id="nzc" aria-label="Recentrează" hidden>◎</button></div>
   <div id="nvmn"><div id="nvmo"><button id="nvo">⤢</button><button id="n3">3D</button><button id="nvm">🔊</button></div><button id="nvmb">⋯</button></div>
 </div>
@@ -146,7 +146,7 @@
 
     <div class="opt">
       <h3>1 · GPS exact</h3>
-      <div class="m">Cere locația iPhone-ului prin Documents. Verifică în <b>Setări → Confidențialitate și securitate → Servicii de localizare → Documents</b> să fie „În timpul utilizării”. Dacă Documents nu apare în listă, iOS nu-i permite paginii să primească locația.</div>
+      <div class="m">Cere locația iPhone-ului prin Documents. Verifică în <b>Setări → Confidențialitate și securitate → Servicii de localizare → Documents</b> să fie „În timpul utilizării” sau „Întotdeauna”. Fără permisiune exactă, navigarea nu poate urmări poziția corectă.</div>
       <button class="btn l" id="gps">📍 Încearcă GPS</button>
       <button class="btn l" id="ipb">≈ Aproximativ, după IP (oraș)</button>
       <div class="msg" id="gm"></div>
@@ -189,14 +189,14 @@
     <div class="vw" id="v-set" hidden>
       <h2>Setări</h2>
       <div class="opt"><h3>Unități</h3><div class="chips" id="cu"><button class="pill" data-v="km">Kilometri</button><button class="pill" data-v="mi">Mile</button></div></div>
-      <div class="opt"><h3>Limită de viteză și alertă</h3><div class="chips" id="cs"><button class="pill" data-v="1">Pornită</button><button class="pill" data-v="0">Oprită</button></div><div class="m" style="margin-top:6px">Limita vine din OpenStreetMap și poate lipsi sau fi greșită. Respectă mereu semnele de circulație.</div></div>
-      <div class="opt"><h3>Semne și restricții pe hartă</h3><div class="chips" id="csg"><button class="pill" data-v="1">Pornit</button><button class="pill" data-v="0">Oprit</button></div><button class="pill" id="sgrefresh" style="margin-top:10px">↻ Actualizează OSM</button><div class="m" style="margin-top:6px">Săgeți albastre: sens unic; roșu: acces interzis sau drum impasabil; mov: acces privat/restricționat; portocaliu: lucrări raportate. Sunt date comunitare OpenStreetMap, nu trafic live; apar de la zoom 16. <span id="sgt"></span></div></div>
-      <div class="opt"><h3>Ordinea opririlor</h3><div class="chips" id="cord"><button class="pill" data-v="fast">Cel mai rapid, oprire cu oprire</button><button class="pill" data-v="near">Distanță în linie dreaptă</button></div><div class="m" style="margin-top:6px">„Cel mai rapid” alege mai întâi oprirea cu timpul de condus minim de la start, apoi repetă de la fiecare oprire. Folosește trafic live TomTom dacă ai cheia, altfel timpii OSRM; la valori lipsă estimează după distanța directă. „Distanță în linie dreaptă” alege punctul geografic cel mai apropiat.</div></div>
-      <div class="opt"><h3>Hartă TomTom și trafic live (gratuit)</h3><div class="chips" id="ctr"><button class="pill" data-v="1">Pornit</button><button class="pill" data-v="0">Oprit</button></div><input id="ttk" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lipește cheia TomTom" style="width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.12);color:inherit;font:inherit"><div class="m" style="margin-top:6px">Harta, clădirile 3D și traficul vin de la TomTom, deci ai nevoie de cheie. Traficul apare doar pe traseul tău, în sensul de mers: galben/portocaliu = încetinit, roșu = aglomerat. Cont gratuit, fără card, pe developer.tomtom.com → Dashboard → Add new key. Limita gratuită: 2.500 cereri/zi pentru rutare și 50.000 pentru harta de trafic. Cheia rămâne doar pe telefonul tău. Date trafic © TomTom.</div><button class="btn l" id="tdemo">▶ Simulează mesajul de trafic</button><div class="m">Previzualizare demonstrativă, fără GPS și fără cheie TomTom.</div></div>
-      <div class="opt"><h3>Clădiri 3D și diagnostic</h3><button class="pill" id="b3o">Pornește clădirile 3D din OpenStreetMap</button> <button class="pill" id="dbg">Raport hartă</button><textarea id="dbgo" readonly rows="9" style="display:none;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.12);color:inherit;font:12px/1.35 ui-monospace,monospace"></textarea><div class="m" style="margin-top:6px">Dacă harta TomTom nu arată clădiri ridicate, primul buton le pune imediat din OpenStreetMap și te duce la zoom 16 cu harta înclinată. Al doilea face un text pe care mi-l poți trimite.</div></div>
+      <div class="opt"><h3>Limită de viteză și alertă</h3><div class="chips" id="cs"><button class="pill" data-v="1">Pornită</button><button class="pill" data-v="0">Oprită</button></div><di[...]
+      <div class="opt"><h3>Semne și restricții pe hartă</h3><div class="chips" id="csg"><button class="pill" data-v="1">Pornit</button><button class="pill" data-v="0">Oprit</button></div><butt[...]
+      <div class="opt"><h3>Ordinea opririlor</h3><div class="chips" id="cord"><button class="pill" data-v="fast">Cel mai rapid, oprire cu oprire</button><button class="pill" data-v="near">Distan�[...]
+      <div class="opt"><h3>Hartă TomTom și trafic live (gratuit)</h3><div class="chips" id="ctr"><button class="pill" data-v="1">Pornit</button><button class="pill" data-v="0">Oprit</button></d[...]
+      <div class="opt"><h3>Clădiri 3D și diagnostic</h3><button class="pill" id="b3o">Pornește clădirile 3D din OpenStreetMap</button> <button class="pill" id="dbg">Raport hartă</button><tex[...]
       <div class="opt"><h3>Voce în navigare</h3><div class="chips" id="cv"><button class="pill" data-v="1">Pornită</button><button class="pill" data-v="0">Oprită</button></div></div>
       <div class="opt"><h3>Retur la start la hărți noi</h3><div class="chips" id="cr"><button class="pill" data-v="1">Da</button><button class="pill" data-v="0">Nu</button></div></div>
-      <div class="opt"><h3>Temă</h3><div class="chips" id="ct"><button class="pill" data-v="sys">Sistem</button><button class="pill" data-v="light">Zi</button><button class="pill" data-v="dark">Noapte</button><button class="pill" data-v="time">După oră</button></div><div class="m" style="margin-top:6px">„După oră”: noapte între 19:00 și 07:00.</div></div>
+      <div class="opt"><h3>Temă</h3><div class="chips" id="ct"><button class="pill" data-v="sys">Sistem</button><button class="pill" data-v="light">Zi</button><button class="pill" data-v="dark">[...]
       <div class="opt"><h3>Ajutor</h3><button class="btn l" id="gd">Vezi ghidul</button><button class="btn l" id="rm" style="color:var(--r)">Șterge toate datele</button></div>
       <div class="m" style="text-align:center;margin-top:12px">Hartă: © TomTom · © OpenStreetMap · MapLibre<br>Versiune: 18 nov · x (trafic pe traseu, linie lată)</div>
     </div>
@@ -226,7 +226,6 @@
 <script defer src="js/map/style.js"></script>
 <script defer src="js/map/init.js"></script>
 <script defer src="js/nav/guidance.js"></script>
-<script defer src="js/nav/loop.js"></script>
 <script defer src="js/nav/session.js"></script>
 <script defer src="js/road/signs.js"></script>
 <script defer src="js/traffic/lane.js"></script>
