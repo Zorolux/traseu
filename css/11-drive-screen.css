@@ -24,10 +24,10 @@
 #nv #spd{left:14px;bottom:calc(138px + env(safe-area-inset-bottom,0px));width:86px;height:86px;border-radius:50%;background:rgba(20,20,25,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:2.5px solid rgba(255,255,255,.55);box-shadow:0 6px 22px rgba(0,0,0,.25)}
 #nv #spd b{font-size:34px;font-weight:600;letter-spacing:-1px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
 #nv #spd small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
-#nv #spd.over{background:rgba(255,45,85,.22);border-color:#ff5a5f;box-shadow:0 0 22px rgba(255,45,85,.55)}
+#nv #spd.over{background:var(--r);border-color:#ff5a5f;box-shadow:0 0 22px rgba(255,45,85,.55)}
 #nv #spd.over b{color:#ffe1e3}
 #nv #spd.over small{color:#ffc2c7}
-#nv #lim{left:calc(14px + 86px + 12px);bottom:calc(148px + env(safe-area-inset-bottom,0px));width:62px;height:62px;font-size:24px;font-weight:800;border:6px solid #e53935;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.35)}
+#nv #lim{left:calc(14px + 86px - 16px);right:auto;top:auto;bottom:calc(132px + 86px - 16px + env(safe-area-inset-bottom,0px));width:58px;height:58px;font-size:22px;font-weight:800;border:6px solid #e53935;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.35)}
 #arr{top:calc(env(safe-area-inset-top,0px) + 106px);padding:10px 20px;border-radius:999px;font-size:15px;font-weight:600;background:rgba(18,44,34,.7);border:1px solid rgba(120,255,200,.35);color:#eafff6;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 28px rgba(0,0,0,.25)}
 #lastp{background:rgba(20,20,25,.65);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px}
 @media (orientation:landscape) and (max-height:600px){
@@ -43,8 +43,8 @@
 #nv .nvb button{height:38px;font-size:14px}
 #nv #nvs{padding:0 16px;margin-left:8px}
 #nv #spd{left:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:78px;height:78px}
+#nv #lim{left:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + 78px + 8px + env(safe-area-inset-bottom,0px))}
 #nv #spd b{font-size:30px}
-#nv #lim{left:auto;right:calc(14px + 78px + 12px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:58px;height:58px;font-size:22px}
 #arr{top:calc(env(safe-area-inset-top,0px) + 78px)}
 }
 /* ===== stil Waze: pictogramă de intersecție, nume stradă în cyan, benzi ===== */
@@ -87,7 +87,6 @@
 #nvmn #nvmb{font-size:24px;line-height:1}
 #nvmn button.on{background:rgba(255,255,255,.3)}
 #nv #spd{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-#nv #lim{bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:600px){
 #nvv{font-size:13px;padding:2px 9px}
 #nv .nvb>.nvn2{margin-bottom:6px}
@@ -100,5 +99,4 @@
 #nvmn{bottom:auto;top:calc(14px + env(safe-area-inset-top,0px));flex-direction:column-reverse}
 #nvmn button{width:46px;height:46px}
 #nv #spd{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
-#nv #lim{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 }

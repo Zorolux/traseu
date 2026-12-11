@@ -2,7 +2,7 @@
 
 Aplicație web (PWA-style, optimizată pentru iPhone) care planifică cel mai bun traseu printr-o listă de puncte
 încărcate din fișiere **KMZ/KML**, cu navigare vocală, trafic live (TomTom), limite de viteză și semne rutiere
-(OpenStreetMap), clădiri 3D și mod GPS liber.
+(OpenStreetMap), clădiri 3D cu ferestre simulate la zoom apropiat (cu rezervă OpenStreetMap dacă TomTom nu este disponibil) și mod GPS liber.
 
 Nu are dependențe de build: este HTML + CSS + JavaScript simplu. Harta folosește [MapLibre GL](https://maplibre.org/) din CDN.
 
