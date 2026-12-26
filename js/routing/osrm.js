@@ -1,8 +1,44 @@
 /* OSRM, calcul traseu, linkuri de navigare, afișare rută */
 const reasonGen=c=>c==="ROAD_WORK"?"lucrărilor":c==="ROAD_CLOSURE"?"unui drum închis":c==="JAM"?"aglomerației":"traficului";
-async function osrmMatrix(all){
+/* «curb»: la fiecare oprire se ajunge cu punctul pe partea dreaptă (OSRM ține cont și de sensurile unice).
+   Dacă serverul nu găsește drum așa, se cere din nou fără restricție. */
+const curbQ=n=>"&approaches=unrestricted"+";curb".repeat(n-1);
+async function osrmCurb(path,n,ms){
+  try{const j=await osrmGet(path+curbQ(n),ms);if(j&&j.code==="Ok")return j}catch(e){}
+  return osrmGet(path,ms);
+}
+async function osrmMatrix(all,curb){
   if(all.length>100)return null;
-  try{const j=await osrmGet("/table/v1/driving/"+all.map(p=>p.lon+","+p.lat).join(";")+"?annotations=duration");return j.durations}catch(e){return null}
+  const path="/table/v1/driving/"+all.map(p=>p.lon+","+p.lat).join(";")+"?annotations=duration";
+  try{const j=curb?await osrmCurb(path,all.length):await osrmGet(path);return j.durations}catch(e){return null}
+}
+/* timpi între opriri: partea de drum și sensurile (OSRM) plus întârzierea din trafic (TomTom, până la 9 opriri) */
+async function stopMatrix(all){
+  const[side,tt]=await Promise.all([osrmMatrix(all,true),ttMatrix(all)]);
+  if(!side)return tt;
+  const plain=tt&&await osrmMatrix(all);
+  if(!plain)return side;
+  return side.map((r,i)=>r.map((v,j)=>v==null?null:v+Math.max(0,(tt[i][j]||0)-(plain[i][j]||0))));
+}
+/* pornește de la cel mai apropiat vecin, apoi mută și inversează grupuri de opriri cât timp scade timpul total */
+function bestOrder(all,T,rt){
+  const cost=(i,j)=>{const t=T&&T[i]&&T[i][j];return typeof t==="number"&&isFinite(t)?t:hav(all[i],all[j])/9+(T?600:0)};
+  const total=o=>{let c=0;for(let i=1;i<o.length;i++)c+=cost(o[i-1],o[i]);return rt?c+cost(o[o.length-1],0):c};
+  let ord=nearestOrder(all,T),best=total(ord);
+  const tryIt=o=>{const c=total(o);if(c<best-.5){ord=o;best=c;return true}return false};
+  const t0=Date.now();
+  for(let again=true;again&&Date.now()-t0<1500;){
+    again=false;
+    for(let len=1;len<=3;len++)for(let i=1;i+len<=ord.length;i++){
+      for(let k=1;k<=ord.length-len;k++){
+        if(k===i)continue;const o=ord.slice(),part=o.splice(i,len);o.splice(k,0,...part);
+        if(tryIt(o)){again=true;break}
+      }
+    }
+    for(let i=1;i<ord.length-1;i++)for(let k=i+1;k<ord.length;k++)
+      if(tryIt([...ord.slice(0,i),...ord.slice(i,k+1).reverse(),...ord.slice(k+1)]))again=true;
+  }
+  return ord;
 }
 /* geometria rutei TomTom ([lon,lat]), fără punctele duplicate dintre tronsoane */
 function ttPts(R){const o=[];try{(R.legs||[]).forEach(l=>(l.points||[]).forEach(p=>{const c=[p.longitude,p.latitude],q=o[o.length-1];if(!q||q[0]!==c[0]||q[1]!==c[1])o.push(c)}))}catch(e){}return o}
@@ -11,11 +47,10 @@ async function osrm(list,rt,fixed){
   if(fixed)ord=all.map((_,i)=>i);
   else if(cfg.ord==="near")ord=nearestOrder(all);
   else{
-    let T=await ttMatrix(all);if(!T)T=await osrmMatrix(all);
-    ord=nearestOrder(all,T);
+    ord=bestOrder(all,await stopMatrix(all),rt);
   }
   const seq=ord.map(i=>all[i]);if(rt)seq.push(start);
-  const j=await osrmGet("/route/v1/driving/"+seq.map(p=>p.lon+","+p.lat).join(";")+"?overview=full&geometries=geojson&steps=false");
+  const j=await osrmCurb("/route/v1/driving/"+seq.map(p=>p.lon+","+p.lat).join(";")+"?overview=full&geometries=geojson&steps=false",seq.length);
   const t=j.routes[0],res={route:seq,legs:t.legs,dist:t.distance,dur:t.duration,approx:false,geo:simp(t.geometry.coordinates)};
   /* timp real cu trafic live (TomTom), dacă ai cheie */
   if(ttKey&&!ttOff&&seq.length<=150){
@@ -26,7 +61,7 @@ async function osrm(list,rt,fixed){
         if(!ttBad(rr)&&rr.ok){const jj=await rr.json(),R=jj.routes&&jj.routes[0];if(R&&R.summary){s0={dur:R.summary.travelTimeInSeconds,delay:R.summary.trafficDelayInSeconds||0,legs:(R.legs||[]).map(l=>l.summary.travelTimeInSeconds),legD:(R.legs||[]).map(l=>l.summary.trafficDelayInSeconds||0),legL:(R.legs||[]).map(l=>l.summary.lengthInMeters),len:R.summary.lengthInMeters,pts:ttPts(R),hot:ttHot(R),tf:ttSegs(R)};ttCache.set(k,{t:Date.now(),v:s0})}}
       }catch(e){}
     }
-    if(s0){if(s0.pts&&s0.pts.length>1){res.geo=simp(s0.pts);if(s0.len)res.dist=s0.len}res.dur=s0.dur;res.delay=s0.delay;res.live=true;res.hot=s0.hot||null;res.tf=s0.tf?tfOnGeo(s0.tf,res.geo,0):null;if(s0.legs.length===res.legs.length)res.legs=res.legs.map((l,i)=>({...l,duration:s0.legs[i],delay:(s0.legD||[])[i]||0,distance:(s0.legL||[])[i]??l.distance}))}
+    if(s0){res.dur=t.duration+(s0.delay||0);res.delay=s0.delay;res.live=true;res.hot=s0.hot||null;res.tf=s0.tf?tfOnGeo(s0.tf,res.geo,0):null;if(s0.legs.length===res.legs.length)res.legs=res.legs.map((l,i)=>({...l,duration:l.duration+((s0.legD||[])[i]||0),delay:(s0.legD||[])[i]||0}))}
   }
   return res;
 }
