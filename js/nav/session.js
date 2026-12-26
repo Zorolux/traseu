@@ -42,29 +42,27 @@ function nearbySignLimit(elements,p,heading){
   });
   return best;
 }
-/* Limitele se descarcă pe zone (raza 700 m) și se calculează apoi local, la fiecare poziție GPS */
-let limitZone=null,limitBusy=false,limitTry=0;
-async function loadLimitZone(p){
-  if(limitBusy||Date.now()-limitTry<10000)return;
-  limitBusy=true;limitTry=Date.now();
-  const at="(around:700,"+p.lat+","+p.lon+")";
-  const q='[out:json][timeout:15];(way'+at+'[highway][maxspeed];way'+at+'[highway]["maxspeed:forward"];way'+at+'[highway]["maxspeed:backward"];node'+at+'[maxspeed];node'+at+'["traffic_sign:maxspeed"];);out body geom;';
-  try{
-    const elements=(await overpass(q,15000)).elements;
-    limitZone={lat:p.lat,lon:p.lon,elements,ways:elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""))};
-    nav.limitWarn=0;return true;
-  }catch(e){
-    if(nav.on&&!nav.lim&&Date.now()-(nav.limitWarn||0)>60000){nav.limitWarn=Date.now();toast("Limita de viteză nu s-a putut actualiza acum: "+e.message+".",7000)}
-  }finally{limitBusy=false}
-}
-function fetchLimit(p,heading){
+/* Limitele se calculează local din zona descărcată (vezi loadZone în road/signs.js) */
+async function fetchLimit(p,heading){
   if(!nav.on||cfg.sl==="0")return;
-  const d=limitZone?hav(limitZone,p):Infinity;
-  if(d>300)loadLimitZone(p).then(ok=>{if(ok)fetchLimit(p,heading)});
-  if(d<=650){
-    const sign=nearbySignLimit(limitZone.elements,p,heading),way=nearestWayLimit(limitZone.ways,p,heading);
-    nav.lim=sign?sign.limit:way?way.limit:null;
-  }else nav.lim=null;
+  await roadReady;
+  let hit=zoneNear(p);
+  if(!hit||hit.d>300){
+    const wait=loadZone(p);
+    if(hit)wait.then(z=>{if(z)applyLimit(z,nav.pos||p,heading)});
+    else{
+      const z=await wait;
+      if(z)hit={z};
+      else if(nav.on&&!zoneNear(p)&&roadError&&Date.now()-(nav.limitWarn||0)>60000){nav.limitWarn=Date.now();toast("Limita de viteză nu s-a putut actualiza acum: "+roadError+".",7000)}
+    }
+  }
+  if(hit)applyLimit(hit.z,p,heading);else{nav.lim=null;paintLim(nav.sp||0)}
+}
+function applyLimit(z,p,heading){
+  if(!nav.on)return;
+  const ways=z.elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""));
+  const sign=nearbySignLimit(z.elements,p,heading),way=nearestWayLimit(ways,p,heading);
+  nav.lim=sign?sign.limit:way?way.limit:null;
   paintLim(nav.sp||0);
 }
 function paintLim(sp){
