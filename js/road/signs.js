@@ -74,14 +74,12 @@ function addSg(ff){
   gm.addLayer({id:"ow-a",type:"symbol",source:"ow",minzoom:15.5,layout:{"symbol-placement":"line","symbol-spacing":85,"icon-image":"sg-arrow","icon-size":["interpolate",["linear"],["zoom"],15.5,.34,19,.58],"icon-rotation-alignment":"map","icon-pitch-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true,visibility:vis}},"rt-c");
   gm.addLayer({id:"rd-l",type:"line",source:"rd",minzoom:15.5,layout:{"line-join":"round","line-cap":"round",visibility:vis},paint:{"line-color":["match",["get","k"],"works","#ff9f0a","restricted","#b26bff","#ff3b30"],"line-width":["interpolate",["linear"],["zoom"],15.5,2,18,5,20,8],"line-dasharray":[1.5,1],"line-opacity":.95}},"rt-c");
   gm.addLayer({id:"sg-c",type:"symbol",source:"sg",minzoom:17,filter:["==",["get","k"],"crossing"],layout:{"icon-image":["get","i"],"icon-size":["interpolate",["linear"],["zoom"],17,.34,19,.5],"icon-allow-overlap":false,"icon-padding":3,visibility:vis}},"cl-c");
-  gm.addLayer({id:"sp-c",type:"circle",source:"sp",minzoom:16,layout:{visibility:vis},paint:{"circle-radius":["interpolate",["linear"],["zoom"],16,9,19,15],"circle-color":"#ffffff","circle-stroke-color":"#d32f2f","circle-stroke-width":["interpolate",["linear"],["zoom"],16,2.5,19,4]}},"cl-c");
-  gm.addLayer({id:"sp-n",type:"symbol",source:"sp",minzoom:16,layout:{"text-field":["get","v"],"text-font":ff,"text-size":["interpolate",["linear"],["zoom"],16,10,19,15],"text-allow-overlap":true,"text-ignore-placement":true,visibility:vis},paint:{"text-color":"#111111"}},"cl-c");
   gm.addLayer({id:"sg-i",type:"symbol",source:"sg",minzoom:15.5,filter:NC,layout:{"icon-image":["get","i"],"icon-size":["interpolate",["linear"],["zoom"],15.5,.34,19,.64],"icon-allow-overlap":true,"icon-padding":2,visibility:vis}},"cl-c");
   setTimeout(sgFetch,400);
 }
 function sgVis(){
   if(!gm||!gmReady)return;
-  ["ow-a","rd-l","sg-i","sg-c","sp-c","sp-n"].forEach(id=>{if(gm.getLayer(id))gm.setLayoutProperty(id,"visibility",cfg.sg==="0"?"none":"visible")});
+  ["ow-a","rd-l","sg-i","sg-c"].forEach(id=>{if(gm.getLayer(id))gm.setLayoutProperty(id,"visibility",cfg.sg==="0"?"none":"visible")});
   if(cfg.sg!=="0")sgFetch();
 }
 function sgTrackMove(){
