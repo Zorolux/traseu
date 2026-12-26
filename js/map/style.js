@@ -9,10 +9,14 @@ function styleUrl(){
 }
 function baseStyle(){curSU=styleUrl();return curSU||FALLBACK}
 /* culori și înălțimi pentru clădiri: pereți, acoperiș colorat, umbră */
+/* ["to-number",null] dă 0, deci valorile de rezervă trebuie alese explicit: prima proprietate pozitivă, altfel fallback */
+function bldNum(names,fallback){
+  const e=["case"];names.forEach(k=>{const v=["to-number",["get",k],0];e.push([">",v,0],v)});e.push(fallback);return e;
+}
 function bldExprs(dark,hx,mhx){
-  const levels=["to-number",["get","building:levels"],["to-number",["get","levels"],0]];
-  const h=hx||["max",3.2,["to-number",["get","height"],["to-number",["get","render_height"],["max",6,["*",levels,3.1]]]]];
-  const mh=mhx||["max",0,["to-number",["get","min_height"],["to-number",["get","render_min_height"],["to-number",["get","ground_height"],0]]]];
+  const levels=bldNum(["building:levels","levels"],0);
+  const h=hx||["max",3.2,bldNum(["height","render_height"],["max",6,["*",levels,3.1]])];
+  const mh=mhx||bldNum(["min_height","render_min_height","ground_height"],0);
   const wallLight=["step",h,"#e8dfd1",6,"#dfd4c4",12,"#d5d1c9",25,"#c9cdd0",45,"#bec5cc"];
   const wallDark=["step",h,"#625f5a",12,"#686b70",25,"#71757a",45,"#7a8087"];
   const roofLight=["step",h,"#8f6252",30,"#797d82"];
@@ -45,8 +49,8 @@ function clearFacadeLayers(){
 }
 function addFacadeLayers(before){
   if(!gm.getSource(FACADE_SOURCE))gm.addSource(FACADE_SOURCE,{type:"geojson",data:EMPTY});
-  if(!gm.getLayer(FACADE_FRAME))gm.addLayer({id:FACADE_FRAME,type:"fill-extrusion",source:FACADE_SOURCE,minzoom:15.5,filter:["==",["get","kind"],"frame"],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","base"],"fill-extrusion-height":["get","height"],"fill-extrusion-opacity":.96,"fill-extrusion-vertical-gradient":true}},before);
-  if(!gm.getLayer(FACADE_GLASS))gm.addLayer({id:FACADE_GLASS,type:"fill-extrusion",source:FACADE_SOURCE,minzoom:15.5,filter:["==",["get","kind"],"glass"],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","base"],"fill-extrusion-height":["get","height"],"fill-extrusion-opacity":.98,"fill-extrusion-vertical-gradient":true}},before);
+  if(!gm.getLayer(FACADE_FRAME))gm.addLayer({id:FACADE_FRAME,type:"fill-extrusion",source:FACADE_SOURCE,minzoom:15.5,filter:["==",["get","kind"],"frame"],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","base"],"fill-extrusion-height":["get","height"],"fill-extrusion-opacity":cfg.earth==="1"?.72:1,"fill-extrusion-vertical-gradient":true}},before);
+  if(!gm.getLayer(FACADE_GLASS))gm.addLayer({id:FACADE_GLASS,type:"fill-extrusion",source:FACADE_SOURCE,minzoom:15.5,filter:["==",["get","kind"],"glass"],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","base"],"fill-extrusion-height":["get","height"],"fill-extrusion-opacity":cfg.earth==="1"?.72:1,"fill-extrusion-vertical-gradient":true}},before);
 }
 function facadeNum(props,names,fallback){
   for(const name of names){const value=Number(props[name]);if(Number.isFinite(value)&&value>0)return value}
@@ -68,6 +72,15 @@ function facadeWindow(edge,mid,width,normal,latScale,base,height,depth,color,kin
   const ring=corners.map(([x,y])=>[x/latScale.lon,y/latScale.lat]);ring.push(ring[0]);
   return{type:"Feature",properties:{kind,c:color,base,height:base+height},geometry:{type:"Polygon",coordinates:[ring]}};
 }
+/* Estimare când harta nu are înălțime sau etaje, după forma amprentei. Este o presupunere, nu o măsurătoare. */
+function estimateHeight(points){
+  let area=0,long=0;
+  for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a.x*b.y-b.x*a.y;long=Math.max(long,Math.hypot(b.x-a.x,b.y-a.y))}
+  area=Math.abs(area)/2;
+  if(area<120)return 4; /* casă mică, garaj */
+  if(long>=30&&area>=350&&area<=2500)return 15.5; /* formă de bloc: P+4 */
+  return 0;
+}
 function facadeFeatures(features){
   const out=[],seen=new Set(),dark=isDark(),maxWindows=7000;
   for(const feature of features){
@@ -79,14 +92,29 @@ function facadeFeatures(features){
     if(!rings.length)continue;
     const signature=rings.map(r=>r.slice(0,5).map(p=>p.map(v=>Number(v).toFixed(5)).join(",")).join(";")).join("/");
     if(seen.has(signature))continue;seen.add(signature);
-    const height=facadeNum(props,["height","render_height"],facadeNum(props,["building:levels","levels"],2)*3.1);
+    /* aceeași înălțime ca pereții (vezi bldExprs), ca geamurile să nu treacă de acoperiș */
+    const levels=facadeNum(props,["building:levels","levels"],0),real=facadeNum(props,["height"],0),render=facadeNum(props,["render_height"],0);
+    const drawn=Math.max(3.2,real||render||Math.max(6,levels*3.1));
     const base=facadeNum(props,["min_height","render_min_height","ground_height"],0);
-    const roof=facadeNum(props,["roof:height","roof_height"],0);
-    const wallHeight=Math.max(0,height-base-roof);
-    const floors=Math.min(24,Math.floor(wallHeight/3.1));
-    if(floors<2)continue;
-    const story=wallHeight/floors,latScale={lat:111320,lon:111320*Math.cos((rings[0][0][1]||0)*Math.PI/180)};
+    const latScale={lat:111320,lon:111320*Math.cos((rings[0][0][1]||0)*Math.PI/180)};
     if(latScale.lon<1000)continue;
+    let height=drawn;
+    if(!real&&!levels&&render<=6&&!base&&rings.length===1){
+      const est=estimateHeight(rings[0].slice(0,-1).map(p=>({x:p[0]*latScale.lon,y:p[1]*latScale.lat})));
+      if(est&&est<drawn-1)height=drawn; /* nu cobor o clădire deja desenată */
+      else if(est>drawn+1){
+        height=est;
+        /* prelungesc clădirea de la înălțimea implicită până la cea estimată */
+        const body=(kind,c,from,to)=>({type:"Feature",properties:{kind,c,base:from,height:to},geometry:{type:"Polygon",coordinates:[rings[0]]}});
+        out.push(body("frame",dark?"#625f5a":"#dfd4c4",drawn,est-.45),body("frame",dark?"#775348":"#8f6252",est-.45,est));
+      }
+    }
+    const roofTag=facadeNum(props,["roof:height","roof_height"],0);
+    const roof=Math.max(.25,Math.min(Math.max(roofTag,.45),height*.15));
+    const wallHeight=Math.max(0,height-base-roof);
+    const floors=Math.min(24,Math.round(wallHeight/3.1));
+    if(floors<1||wallHeight<2.4)continue;
+    const story=wallHeight/floors;
     const identity=signature+"|"+height;
     let buildingWindows=0;
     for(let ri=0;ri<rings.length&&out.length<maxWindows;ri++){
@@ -106,8 +134,7 @@ function facadeFeatures(features){
           for(let wi=0;wi<count&&out.length<maxWindows;wi++){
             const mid=spacing*(wi+1),hash=facadeHash(identity+"|"+ri+"|"+ei+"|"+floor+"|"+wi);
             const lit=hash%100<(dark?36:7),glass=lit?(dark?"#ffd99a":"#d7ad62"):(dark?"#263b50":"#45677a");
-            out.push(facadeWindow(edge,mid,width,normal,latScale,bottom-.08,windowHeight+.16,[.04,.16],dark?"#81796e":"#c2b8a8","frame"));
-            out.push(facadeWindow(edge,mid,width*.78,normal,latScale,bottom,windowHeight,[.17,.25],glass,"glass"));
+            out.push(facadeWindow(edge,mid,width*.8,normal,latScale,bottom,windowHeight,[.01,.05],glass,"glass"));
             if(++buildingWindows>=360)break;
           }
           if(buildingWindows>=360)break;
@@ -182,11 +209,9 @@ function build3d(earth){
     if(sd&&sd.type==="vector")["Other building","Other town block","School building","Hospital building","Hotel building","Factory building","Place of worship","Cultural Facility","Railway Station","Subway Station","Government Administration Office"].forEach(n=>found.set(src+"|"+n,{source:src,sl:n}));
   }
   if(!found.size){toast("Stilul TomTom nu are date de clădiri.",8000);return}
-  const dark=isDark(),hh=["to-number",["get","height"],0],gh=["to-number",["get","ground_height"],0];
-  const levels=["to-number",["get","building:levels"],["to-number",["get","levels"],0]];
-  const inferredH=["max",6,["*",levels,3.1]];
-  const H=["max",3.2,["case",[">",hh,0],hh,["to-number",["get","render_height"],inferredH]]];
-  const MH=["case",[">",gh,0],gh,["to-number",["get","min_height"],["to-number",["get","render_min_height"],0]]];
+  const dark=isDark();
+  const H=["max",3.2,bldNum(["height","render_height"],["max",6,["*",bldNum(["building:levels","levels"],0),3.1]])];
+  const MH=bldNum(["ground_height","min_height","render_min_height"],0);
   const E=bldExprs(dark,H,MH);
   const before=b3dAnchor(L);
   gm._b3d=0;
