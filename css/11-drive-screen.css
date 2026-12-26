@@ -100,3 +100,8 @@
 #nvmn button{width:46px;height:46px}
 #nv #spd{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 }
+
+/* în navigare fără estompare: blur peste o hartă 3D în mișcare consumă mult pe telefon */
+body.navon *,body.navon *::before,body.navon *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.navon #nv .nvt,body.navon #nv .nvb{background-color:rgba(24,27,32,.93)}
+body.navon #nv #spd:not(.over){background-color:rgba(20,20,25,.8)}
