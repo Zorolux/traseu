@@ -47,7 +47,6 @@ function initMap(){
     gm.on("moveend",()=>{clearTimeout(sgT);sgT=setTimeout(sgFetch,700)});
     gm.on("error",e=>{const st=e&&e.error&&e.error.status;if(e&&e.sourceId==="tt"&&(st===403||st===429)&&!ttTrOff){ttTrOff=true;toast("Trafic: cheie TomTom fără acces la Traffic API sau limita zilnică atinsă.",8000);trafficApply()}});
     ["sg-i","sg-c"].forEach(id=>gm.on("click",id,e=>{const f=e.features&&e.features[0];if(f)toast(SGNAME[f.properties.k]||"Semn",3500)}));
-    gm.on("click","sp-c",e=>{const f=e.features&&e.features[0];if(f)toast("Limită de viteză: "+f.properties.v+" km/h",3500)});
     gm.on("click","cl-c",e=>{gm.easeTo({center:e.features[0].geometry.coordinates,zoom:gm.getZoom()+2.2})});
     gm.on("click",e=>{const f=gm.queryRenderedFeatures(e.point,{layers:["pts-h","sel-c","cl-c"]});if(!f.length)closePc()});
     gm.on("click",e=>{if(!pick)return;const f=gm.queryRenderedFeatures(e.point,{layers:["pts-h","sel-c","cl-c"]});if(f.length)return;dropDest(e.point)});
