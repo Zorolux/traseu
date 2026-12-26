@@ -40,7 +40,7 @@ function tick(t){
     const p=ptAt(nav.s),q=ptAt(Math.min(nav.L,nav.s+14)),o=ptAt(Math.max(0,nav.s-4));
     nav.dp={lat:p.lat,lon:p.lon};
     if(hav(o,q)>2)brg=bear(o,q);
-    if(!nav.fit&&t-(nav.pst||0)>80){nav.pst=t;showProg(ptAt(Math.min(nav.L,nav.s+Math.max(3,nav.v*.35))))}
+    if(!nav.fit&&t-(nav.pst||0)>200&&Math.abs(nav.s-(nav.pss??-9))>.5){nav.pst=t;nav.pss=nav.s;showProg(ptAt(Math.min(nav.L,nav.s+Math.max(3,nav.v*.35))))}
   }else if(nav.free&&nav.fp){
     const ex=mvp(nav.fp,nav.fh,nav.vf*Math.min(age,3)),k=Math.min(1,dt*3);
     nav.dp={lat:nav.dp.lat+(ex.lat-nav.dp.lat)*k,lon:nav.dp.lon+(ex.lon-nav.dp.lon)*k};
@@ -63,14 +63,17 @@ function tick(t){
   nav.cb=angLerp(nav.cb,nav.d3?hd:0,1-Math.exp(-dt/.15));
   const H=innerHeight,padT=nav.d3?2*H*.2*(1-.35*f)*(1-.6*fe):0,padL=ORI?Math.min(innerWidth*.40,340)+22:0,kp=1-Math.exp(-dt/.5);
   nav.pad+=(padT-nav.pad)*kp;nav.padl+=(padL-nav.padl)*kp;
-  if(t-nav.lr>=24){
+  if(t-nav.lr>=32){
     nav.lr=t;
     if(mk3){const lp=nav.free?nav.dp:laneShift(nav.dp);mk3.setLngLat([lp.lon,lp.lat]);mk3.setRotation(hd)}
     if(mkT&&T&&nav.tgtM!==T){mkT.setLngLat([T.lon,T.lat]);mkT.getElement().firstChild.textContent=T.name||"Start";nav.tgtM=T}
     if(m3&&!nav.ov&&!(nav.touch&&t-(nav.touchT||0)<5000)){
       const k=Math.min(1,(t-nav.i0)/1100),e=k*k*(3-2*k),c0=nav.c0||{lng:nav.dp.lon,lat:nav.dp.lat};
       const tb=(T&&fe>.3)?Math.min(1,Math.max(0,(70-dT)/45))*.5:0,cx=nav.dp.lon+(tb?(T.lon-nav.dp.lon)*tb:0),cy=nav.dp.lat+(tb?(T.lat-nav.dp.lat)*tb:0);
-      m3.jumpTo({center:[c0.lng+(cx-c0.lng)*e,c0.lat+(cy-c0.lat)*e],zoom:nav.cz,pitch:nav.cp,bearing:nav.cb,padding:{top:nav.pad,bottom:0,left:nav.padl,right:0}});
+      const lng=c0.lng+(cx-c0.lng)*e,lat=c0.lat+(cy-c0.lat)*e,c1=m3.getCenter();
+      /* când camera nu se mișcă (stai pe loc) nu redesenez harta */
+      if(Math.abs(c1.lng-lng)>2e-6||Math.abs(c1.lat-lat)>2e-6||Math.abs(m3.getZoom()-nav.cz)>.004||Math.abs(m3.getPitch()-nav.cp)>.15||Math.abs(((m3.getBearing()-nav.cb+540)%360)-180)>.2)
+        m3.jumpTo({center:[lng,lat],zoom:nav.cz,pitch:nav.cp,bearing:nav.cb,padding:{top:nav.pad,bottom:0,left:nav.padl,right:0}});
     }
   }
   if(t-nav.ui>250){nav.ui=t;uiStep()}
