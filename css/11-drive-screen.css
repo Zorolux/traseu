@@ -51,12 +51,12 @@
 #nv .nvt{flex-wrap:wrap}
 #nvl{flex:1 1 100%;display:flex;justify-content:center;gap:6px;margin:-2px 0 2px}
 #nvl[hidden]{display:none}
-#nvl svg{width:30px;height:30px}
+#nvl svg{width:42px;height:42px}
 #nvi{width:68px;height:68px}
 #nvd{font-size:34px}
 #nvx{font-size:25px;font-weight:800;line-height:1.1;margin-top:4px;color:#22d3ee;text-shadow:0 1px 10px rgba(0,0,0,.35)}
 @media (orientation:landscape) and (max-height:600px){
-#nvl svg{width:24px;height:24px}
+#nvl svg{width:34px;height:34px}
 #nvi{width:48px;height:48px}
 #nvd{font-size:28px}
 #nvx{font-size:19px;margin-top:2px}
