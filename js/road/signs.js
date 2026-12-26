@@ -1,8 +1,27 @@
 /* Semne, restricții și sensuri unice (Overpass) */
 /* ---------- semne, restricții și sensuri unice din OpenStreetMap / Overpass ---------- */
-let sgData={s:EMPTY,o:EMPTY,p:EMPTY,r:EMPTY},sgBox=null,sgT=0,sgAbort=null,sgBusy=false,sgPending=false,sgForcePending=false,sgMoveAt=0;
+let sgData={s:EMPTY,o:EMPTY,p:EMPTY,r:EMPTY},sgBox=null,sgT=0,sgBusy=false,sgPending=false,sgForcePending=false,sgMoveAt=0;
 const SGNAME={stop:"STOP",give_way:"Cedează trecerea",traffic_signals:"Semafor",crossing:"Trecere de pietoni",speed_camera:"Cameră de viteză",calming:"Limitator de viteză / prag"};
 const SGEP=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+/* Cerere Overpass comună: verifică răspunsul, încearcă serverul următor, face pauză după eșec total */
+let ovPauseUntil=0;
+async function overpass(q,ms){
+  if(Date.now()<ovPauseUntil)throw new Error("serverele sunt ocupate, reîncerc imediat");
+  let err="eroare de rețea";
+  for(const ep of SGEP){
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+    try{
+      const r=await fetch(ep,{method:"POST",body:"data="+encodeURIComponent(q),signal:c.signal});
+      if(!r.ok){err="server ocupat (HTTP "+r.status+")";continue}
+      const j=await r.json();
+      if(!Array.isArray(j.elements)||/error|timed out|out of memory/i.test(j.remark||"")){err="răspuns incomplet de la server";continue}
+      return j;
+    }catch(e){err=e.name==="AbortError"?"serverul nu a răspuns la timp":e.name==="SyntaxError"?"răspuns invalid de la server":"eroare de rețea"}
+    finally{clearTimeout(t)}
+  }
+  ovPauseUntil=Date.now()+15000;
+  throw new Error(err);
+}
 function speedChangePoints(ways,nodes){
   const speedAt=(w,atStart)=>parseLimit(w.tags[atStart?"maxspeed:forward":"maxspeed:backward"])??parseLimit(w.tags.maxspeed);
   const valid=ways.filter(w=>w.geometry&&w.geometry.length>1&&w.tags&&(parseLimit(w.tags.maxspeed)||parseLimit(w.tags["maxspeed:forward"])||parseLimit(w.tags["maxspeed:backward"])));
@@ -92,13 +111,11 @@ async function sgFetch(){
     +'node[maxspeed]('+bx+');node["traffic_sign:maxspeed"]('+bx+');'
     +'node[traffic_calming]('+bx+');node[enforcement=maxspeed]('+bx+');'
     +');out body geom;';
-  const ac=sgAbort=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);sgBusy=true;
+  sgBusy=true;
   try{
     let j=null;
-    for(const ep of SGEP){
-      try{const r=await fetch(ep,{method:"POST",body:"data="+encodeURIComponent(q),signal:ac.signal});if(r.ok){j=await r.json();break}}catch(x){if(ac.signal.aborted)break}
-    }
-    if(!j||!j.elements){if(!ac.signal.aborted&&!sgFetch.w){sgFetch.w=1;toast("Datele rutiere OpenStreetMap nu s-au putut încărca acum.",6000)}return}
+    try{j=await overpass(q,20000)}catch(x){}
+    if(!j){if(!sgFetch.w){sgFetch.w=1;toast("Datele rutiere OpenStreetMap nu s-au putut încărca acum.",6000)}return}
     const ow=[],sg=[],speedNodes=[],speedWays=[],rd=[];
     j.elements.forEach(el=>{
       const t=el.tags||{};
@@ -130,7 +147,7 @@ async function sgFetch(){
     try{gm.getSource("ow").setData(sgData.o);gm.getSource("sg").setData(sgData.s);gm.getSource("sp").setData(sgData.p);gm.getSource("rd").setData(sgData.r)}catch(x){}
     try{const ts=j.osm3s&&j.osm3s.timestamp_osm_base;const el=$("sgt");if(ts&&el)el.textContent="Ultima actualizare a datelor OSM: "+new Date(ts).toLocaleString("ro-RO")+"."}catch(x){}
   }finally{
-    clearTimeout(tm);if(sgAbort===ac)sgAbort=null;sgBusy=false;
+    sgBusy=false;
     if(sgPending){sgPending=false;if(sgForcePending)sgBox=null;sgForcePending=false;setTimeout(sgFetch,0)}
   }
 }
