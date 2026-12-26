@@ -129,6 +129,8 @@ async function startNav(t){
   nav.w=navigator.geolocation.watchPosition(onPos,()=>{$("nvx").textContent="Semnal GPS slab"},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
   speak("Navigarea a pornit. "+instr(nav.steps[nav.si]));
   saveNav();navTraffic(true);
+  /* limita pentru punctul de plecare, fără să aștept prima actualizare GPS */
+  fetchLimit(nav.pos||start,null);
 }
 async function onPos(pos){
   if(!nav.on||nav.busy)return;
