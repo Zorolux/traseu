@@ -4,7 +4,7 @@ function initMap(){
   if(gm)return;
   if(typeof maplibregl==="undefined"){if(!initMap.w){initMap.w=1;toast("Biblioteca hărții nu s-a încărcat. Verifică internetul sau dezactivează blocantele de conținut.",20000)}return}
   try{
-    gm=new maplibregl.Map({container:"map",style:baseStyle(),center:[25,45.9],zoom:5.5,attributionControl:false,maxPitch:75,fadeDuration:150});
+    gm=new maplibregl.Map({container:"map",style:baseStyle(),center:[25,45.9],zoom:5.5,attributionControl:false,maxPitch:75,pixelRatio:Math.min(window.devicePixelRatio||1,2),fadeDuration:150});
     gm.addControl(new maplibregl.AttributionControl({compact:true}),"top-left");
     gm.on("error",e=>{
       const eu=(e&&e.error&&e.error.url)||"";
