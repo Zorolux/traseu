@@ -83,7 +83,7 @@ function uiStep(){
   while(st&&nav.si<last&&dist(nav.si)<22){nav.si++;st=nav.steps[nav.si]}
   if(!st)return;const k=nav.si,d=Math.max(0,dist(k));
   const n2=nav.steps[k+1];$("nvp").textContent=n2?"Apoi: "+arrow(n2)+" "+instr(n2):"";
-  {const ik=k+"|"+(st.maneuver.location||[]).join(",");if(nav._ik!==ik){nav._ik=ik;$("nvi").innerHTML=arrowSvg(st);const lh=lanesHtml(nav.steps[k-1]),lv=$("nvl");lv.innerHTML=lh;lv.hidden=!lh}}$("nvd").textContent=dm(d);$("nvv").textContent=turnWord(st);$("nvx").textContent=nav.rr?"Recalculez traseul…":short(st);
+  {const ik=k+"|"+(st.maneuver.location||[]).join(",");if(nav._ik!==ik){nav._ik=ik;$("nvi").innerHTML=arrowSvg(st);const lh=lanesHtml(st),lv=$("nvl");lv.innerHTML=lh;lv.hidden=!lh}}$("nvd").textContent=dm(d);$("nvv").textContent=turnWord(st);$("nvx").textContent=nav.rr?"Recalculez traseul…":short(st);
   const arr=st.maneuver.type==="arrive",far=Math.max(160,Math.min(500,nav.v*14)),near=Math.max(45,Math.min(100,nav.v*4.5));
   if(!arr&&d<far&&d>near+30&&!nav.said[k+"f"]){nav.said[k+"f"]=1;speak("Peste "+(d>=200?Math.round(d/50)*50:Math.round(d/10)*10)+" de metri, "+instr(st))}
   if(!arr&&d<near&&!nav.said[k+"n"]){nav.said[k+"n"]=1;speak(instr(st))}

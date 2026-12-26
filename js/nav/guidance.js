@@ -100,8 +100,8 @@ async function navLeg(a,hg){
   a=a||nav.pos||start;const b=nav.tgt;
   const co=a.lon+","+a.lat+";"+b.lon+","+b.lat,q="?overview=full&geometries=geojson&steps=true";
   let j=null;
-  if(hg!=null&&!isNaN(hg)){try{j=await osrmGet("/route/v1/driving/"+co+q+"&bearings="+Math.round((hg+360)%360)+",60;",5000)}catch(e){j=null}}
-  if(!j)j=await osrmGet("/route/v1/driving/"+co+q,7000);
+  if(hg!=null&&!isNaN(hg)){try{j=await osrmCurb("/route/v1/driving/"+co+q+"&bearings="+Math.round((hg+360)%360)+",60;",2,5000)}catch(e){j=null}}
+  if(!j)j=await osrmCurb("/route/v1/driving/"+co+q,2,7000);
   if(j.code!=="Ok")throw 0;const R=j.routes[0];
   nav.geo=R.geometry.coordinates.map(c=>[c[1],c[0]]);nav.steps=R.legs[0].steps;nav.si=nav.steps.length>1?1:0;nav.said={};nav.off=0;nav.wrong=0;nav.t=Date.now();prepRoute();
   if(nav.dp){const q2=snapTo(nav.dp,nav.geo);if(q2&&q2.d<80){nav.s=nav.sf=nav.cum[q2.i]+hav({lat:q2.a[0],lon:q2.a[1]},{lat:q2.lat,lon:q2.lon})}}

@@ -119,7 +119,7 @@ async function startNav(t){
   const one=t&&typeof t.lat==="number"?t:null,m=M();
   if(!m||(!one&&(!m.last||!m.last.route[1]))||!navigator.geolocation)return;
   if(one){if(!manual)await getLoc(true);if(!start){toast("Setează mai întâi locația de start.",6000);openSheet();return}}
-  closePc();try{exitGps()}catch(e){}document.body.classList.add("navon");nav.lim=null;nav.limitWarn=0;nav.al=0;nav.fx=0;nav.pv=null;nav.dOff=0;nav.on=1;try{gDraw()}catch(e){}nav.busy=0;nav.mute=cfg.voice!=="1"?1:0;nav.ov=0;nav.fit=0;nav.zo=0;nav.zk=0;nav.d3=1;nav.last=null;$("n3").textContent="3D";$("nvm").textContent=nav.mute?"🔇":"🔊";$("sheet").hidden=true;$("fab").hidden=true;$("f4").hidden=$("f3").hidden=true;nav.tgt=one||m.last.route[1];nav.single=!!one;nav.gq=one&&one.gq?one.gq.slice():null;nav.pos=start;nav.v=0;nav.vf=0;nav.free=0;nav.s=0;nav.sf=0;nav.cum=[0];nav.L=0;nav.sM=[];nav.lt=0;nav.ui=0;nav.pi=-1;nav.stillT=0;nav.rr=0;nav.wrong=0;nav.off=0;
+  closePc();try{exitGps()}catch(e){}document.body.classList.add("navon");nav.lim=null;nav.limitWarn=0;nav.al=0;nav.fx=0;nav.pv=null;nav.dOff=0;nav.on=1;try{gDraw()}catch(e){}nav.busy=0;nav.mute=cfg.voice!=="1"?1:0;nav.ov=0;nav.fit=0;nav.zo=0;nav.zk=0;nav.d3=1;nav.last=null;$("n3").textContent="3D";$("nvm").textContent=nav.mute?"🔇":"🔊";$("sheet").hidden=true;$("fab").hidden=true;$("f4").hidden=$("f3").hidden=true;nav.tgt=one||m.last.route[1];nav.hgL=null;nav.single=!!one;nav.gq=one&&one.gq?one.gq.slice():null;nav.pos=start;nav.v=0;nav.vf=0;nav.free=0;nav.s=0;nav.sf=0;nav.cum=[0];nav.L=0;nav.sM=[];nav.lt=0;nav.ui=0;nav.pi=-1;nav.stillT=0;nav.rr=0;nav.wrong=0;nav.off=0;
   $("nv").hidden=false;$("mapc").classList.add("fs");$("mx").hidden=true;$("nvd").textContent="Se calculează…";$("nvx").textContent="";$("nvn").textContent=nav.tgt.name||"Start";
   nav.tf=1;nav.tfAt=0;nav.hot=null;nav.dl0=0;nav.o0=0;nav.oLast=0;lastD=null;try{hideDly()}catch(e){}
   try{$("nvf").hidden=true;nvfK=nvfP="";nvfN=0}catch(e){}
@@ -132,6 +132,26 @@ async function startNav(t){
   /* limita pentru punctul de plecare, fără să aștept prima actualizare GPS */
   fetchLimit(nav.pos||start,null);
 }
+/* ca snapTo, dar preferă porțiunea de traseu parcursă în sensul în care merg (dus și întors pe aceeași stradă) */
+function snapDir(p,geo,lo,hi,hg){
+  if(hg==null)return snapTo(p,geo,lo,hi);
+  let best=null,score=Infinity;
+  for(let i=lo||0,e=Math.min(geo.length-1,hi==null?1e9:hi);i<e;i++){
+    const x=snapTo(p,geo,i,i+1);if(!x)continue;
+    const v=x.d+(Math.abs(((hg-x.brg+540)%360)-180)>100?40:0);
+    if(v<score){score=v;best=x}
+  }
+  return best;
+}
+/* Ajuns = la capătul traseului și din sensul corect, nu doar aproape de punct (ex. pe sensul opus) */
+function arrived(dist,hg){
+  if(nav.geo.length<2)return dist<16;
+  const left=nav.L-nav.sf,still=nav.stillT&&Date.now()-nav.stillT>5000;
+  if(hg!=null)nav.hgL=hg;
+  const a=ptAt(Math.max(0,nav.L-25)),b=ptAt(nav.L);
+  if(nav.hgL!=null&&Math.abs(((nav.hgL-bear(a,b)+540)%360)-180)>100)return false;
+  return(!nav.free&&left<=15&&dist<90)||(left<=60&&dist<30&&!!still);
+}
 async function onPos(pos){
   if(!nav.on||nav.busy)return;
   const acc=pos.coords.accuracy||20,now=Date.now();
@@ -140,7 +160,7 @@ async function onPos(pos){
   let p={lat:pos.coords.latitude,lon:pos.coords.longitude};
   let sp=pos.coords.speed;if(sp==null||sp<0)sp=nav.pv?hav(nav.pv.p,p)/Math.max(1,(now-nav.pv.t)/1000):0;
   const pvp=nav.pv&&nav.pv.p,rawP=p;nav.pv={p,t:now};
-  let sn=null;if(nav.geo.length){sn=snapTo(p,nav.geo,Math.max(0,(nav.si0||0)-25),(nav.si0||0)+500);if(!sn||sn.d>60)sn=snapTo(p,nav.geo)}nav.dOff=sn?sn.d:0;
+  let sn=null;if(nav.geo.length){const h0=pos.coords.heading,h1=h0!=null&&!isNaN(h0)&&sp>2.5?h0:(pvp&&sp>2.5&&hav(pvp,rawP)>6?bear(pvp,rawP):null);sn=snapDir(p,nav.geo,Math.max(0,(nav.si0||0)-25),(nav.si0||0)+500,h1);if(!sn||sn.d>60)sn=snapDir(p,nav.geo,0,null,h1)}nav.dOff=sn?sn.d:0;
   const hh=pos.coords.heading;
   const hg=(hh!=null&&!isNaN(hh)&&hh>=0&&sp>2.5)?hh:(pvp&&sp>2.5&&hav(pvp,rawP)>6?bear(pvp,rawP):null);
   if(sn&&sn.d<Math.max(35,acc)){
@@ -158,8 +178,7 @@ async function onPos(pos){
   $("spd").innerHTML="<b>"+Math.round(sp*(cfg.units==="mi"?2.237:3.6))+"</b><small>"+(cfg.units==="mi"?"mph":"km/h")+"</small>";
   const m=M(),T=nav.tgt;
   const dT0=hav(p,T);nav.stillT=sp<1.2?(nav.stillT||now):0;
-  const atEnd=nav.geo.length>1&&!nav.free&&nav.sf>=nav.L-9&&dT0<90;
-  if(dT0<16||atEnd||(dT0<30&&nav.stillT&&now-nav.stillT>5000)){
+  if(arrived(dT0,hg)){
     nav.busy=1;speak("Ai ajuns la "+(T.name||"punctul de start"));reached(T.name);setStart(p.lat,p.lon,"GPS");
     if(nav.single){
       if(owners(T).some(o=>o.mm.sel.has(o.i)))markDone(m,T);
