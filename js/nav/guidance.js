@@ -24,28 +24,62 @@ function instr(st){
 }
 /* pictogramă de manevră: unghiul real al virajului, ieșirea din sens giratoriu, întoarcere */
 const MANG={straight:0,"slight right":38,right:90,"sharp right":140,uturn:180,"sharp left":-140,left:-90,"slight left":-38};
+/* vârf plin de săgeată: baza în (x,y), orientat la «a» grade față de sus */
+function arrowHead(x,y,a,size,fill){
+  const r=a*Math.PI/180,ux=Math.sin(r),uy=-Math.cos(r),n=v=>v.toFixed(1);
+  return'<path d="M'+n(x+ux*size)+" "+n(y+uy*size)+"L"+n(x-uy*size*.9)+" "+n(y+ux*size*.9)+"L"+n(x+uy*size*.9)+" "+n(y-ux*size*.9)+'Z" fill="'+fill+'" stroke="'+fill+'" stroke-width="2.5"/>';
+}
 function arrowSvg(st){
-  const m=st.maneuver,t=m.type,d=m.modifier,a=MANG[d]!=null?MANG[d]:0;
-  const W='<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">';
-  if(t==="arrive")return"⚑";
-  if(RB.test(t)&&!/^exit /.test(t))return W+'<path d="M24 45V33"/><circle cx="24" cy="23" r="9" stroke-width="4"/><g transform="rotate('+a+' 24 23)"><path d="M24 14V3M19 8l5-5 5 5"/></g>'+(m.exit?'<text x="24" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" stroke="none" font-family="-apple-system,Arial,sans-serif">'+m.exit+'</text>':"")+'</svg>';
-  if(d==="uturn")return W+'<path d="M17 45V19a7 7 0 0 1 14 0v13M24 26l7 8 7-8"/></svg>';
+  const m=st.maneuver,t=m.type,d=m.modifier,a=MANG[d]!=null?MANG[d]:0,n=v=>v.toFixed(1);
+  const W='<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">';
+  const at=(x,y,deg,len)=>[x+Math.sin(deg*Math.PI/180)*len,y-Math.cos(deg*Math.PI/180)*len];
+  if(t==="arrive")return W+'<path d="M24 44C16 34 11 27 11 19a13 13 0 0 1 26 0c0 8-5 15-13 25Z" stroke-width="4.5"/><circle cx="24" cy="19" r="4.5" fill="#fff" stroke="none"/></svg>';
+  if(RB.test(t)&&!/^exit /.test(t)){
+    /* circulație pe dreapta: parcurs în sens invers acelor de ceasornic, de jos până la ieșire */
+    const span=(180-a+360)%360||359,p=at(24,23,a,9),e=at(24,23,a,15);
+    return W+'<circle cx="24" cy="23" r="9" stroke="rgba(255,255,255,.35)" stroke-width="5"/><path d="M24 45V32A9 9 0 '+(span>180?1:0)+" 0 "+n(p[0])+" "+n(p[1])+"L"+n(e[0])+" "+n(e[1])+'" stroke-width="5"/>'+arrowHead(e[0],e[1],a,7,"#fff")+(m.exit?'<text x="24" y="27" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" stroke="none" font-family="-apple-system,Arial,sans-serif">'+m.exit+'</text>':"")+'</svg>';
+  }
+  if(d==="uturn")return W+'<path d="M33 44V18a9 9 0 0 0-18 0v11"/>'+arrowHead(15,30,180,9,"#fff")+'</svg>';
   const I=st.intersections&&st.intersections[0];let g="",ang=a;
   if(I&&I.bearings&&m.bearing_before!=null&&I.bearings.length>=3){
     const rel=b=>((b-m.bearing_before+540)%360)-180;
-    I.bearings.forEach((b,ix)=>{if(ix===I.in||ix===I.out)return;if(I.entry&&I.entry[ix]===false)return;g+='<g transform="rotate('+rel(b).toFixed(0)+' 24 27)"><path d="M24 27V11" stroke="rgba(255,255,255,.4)" stroke-width="4.5"/></g>'});
+    I.bearings.forEach((b,ix)=>{if(ix===I.in||ix===I.out)return;if(I.entry&&I.entry[ix]===false)return;const e=at(24,25,rel(b),15);g+='<path d="M24 25L'+n(e[0])+" "+n(e[1])+'" stroke="rgba(255,255,255,.35)" stroke-width="5"/>'});
     if(I.out!=null&&I.bearings[I.out]!=null)ang=rel(I.bearings[I.out]);
   }
-  return W+g+'<path d="M24 45V27"/><g transform="rotate('+ang.toFixed(0)+' 24 27)"><path d="M24 27V8M15 17l9-9 9 9"/></g></svg>';
+  if(Math.abs(ang)>115){
+    /* viraj strâns: tulpina stă pe partea opusă, ca vârful să aibă loc */
+    const k=ang>0?1:-1,x=24-k*9,e=[x+k*17,29];
+    return W+g+'<path d="M'+x+' 44V15Q'+x+" 8 "+(x+k*5)+" 14L"+n(e[0])+" "+n(e[1])+'"/>'+arrowHead(e[0],e[1],k*140,9,"#fff")+'</svg>';
+  }
+  /* tulpină, cot rotunjit și vârf */
+  const c=at(24,25,ang,8),e=at(24,25,ang,13);
+  return W+g+'<path d="M24 44V33Q24 25 '+n(c[0])+" "+n(c[1])+"L"+n(e[0])+" "+n(e[1])+'"/>'+arrowHead(e[0],e[1],ang,9,"#fff")+'</svg>';
 }
-/* bandă de ghidaj (benzi) din intersecția dinaintea manevrei, când OSM are datele */
-function lanesHtml(prev){
-  const I=prev&&prev.intersections&&prev.intersections[prev.intersections.length-1],ls=I&&I.lanes;
-  if(!ls||!ls.length)return"";
-  const AN={left:-90,"slight left":-45,"sharp left":-135,straight:0,"slight right":45,right:90,"sharp right":135,uturn:180};
-  if(!ls.some(l=>(l.indications||[]).some(x=>AN[x]!=null)))return"";
-  return ls.map(l=>{let g="";(l.indications||[]).forEach(ind=>{const a=AN[ind];if(a==null)return;g+='<g transform="rotate('+a+' 12 14)"><path d="M12 14V4M8 8l4-4 4 4"/></g>'});
-    return'<svg viewBox="0 0 24 24" fill="none" stroke="'+(l.valid?"#fff":"rgba(255,255,255,.3)")+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 23V14"/>'+g+'</svg>'}).join("");
+/* benzile din intersecția manevrei (de la stânga la dreapta), când OpenStreetMap le are.
+   Săgeata direcției tale e albă, restul sunt gri. */
+function lanesHtml(st){
+  const I=st&&st.intersections&&st.intersections[0],ls=I&&I.lanes;
+  if(!ls||ls.length<2)return"";
+  const AN={none:0,straight:0,"slight left":-45,left:-90,"sharp left":-135,"slight right":45,right:90,"sharp right":135,uturn:180};
+  const mod=st.maneuver.modifier||"straight",n=v=>v.toFixed(1);
+  const side=x=>/left/.test(x)?-1:/right/.test(x)?1:0;
+  /* toate săgețile ajung la aceeași înălțime (vârful la y≈4) */
+  const draw=(ind,c)=>{
+    const a=AN[ind],k=a<0?-1:1,w=Math.abs(a),line=(d,x,y,deg)=>'<path d="'+d+'" stroke="'+c+'"/>'+arrowHead(x,y,deg,4.5,c);
+    if(a===180)return line("M21 29V11a5.5 5.5 0 0 0-11 0v7",10,19,180);
+    if(!w)return line("M16 29V9",16,8.5,0);
+    if(w===45)return line("M16 29V17Q16 13 "+(16+k*3)+" 11L"+(16+k*5)+" 9",16+k*5,9,a);
+    if(w===90)return line("M16 29V14Q16 8.5 "+(16+k*6)+" 8.5",16+k*6.5,8.5,a);
+    return line("M16 29V8Q16 4 "+(16+k*3)+" 7L"+(16+k*6)+" 11",16+k*6,11,a);
+  };
+  return ls.map(l=>{
+    const inds=(l.indications&&l.indications.length?l.indications:["none"]).filter(x=>AN[x]!=null);
+    if(!inds.length)inds.push("none");
+    let mine=null;
+    if(l.valid)mine=inds.includes(l.valid_indication)?l.valid_indication:inds.includes(mod)?mod:inds.find(x=>side(x)===side(mod))||inds[0];
+    return'<svg viewBox="0 0 32 32" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'
+      +inds.filter(x=>x!==mine).map(x=>draw(x,"#7d848c")).join("")+(mine?draw(mine,"#fff"):"")+'</svg>';
+  }).join("");
 }
 function turnWord(st){
   const m=st.maneuver,t=m.type,d=m.modifier;
