@@ -52,7 +52,7 @@ async function loadLimitZone(p){
   try{
     const elements=(await overpass(q,15000)).elements;
     limitZone={lat:p.lat,lon:p.lon,elements,ways:elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""))};
-    nav.limitWarn=0;
+    nav.limitWarn=0;return true;
   }catch(e){
     if(nav.on&&!nav.lim&&Date.now()-(nav.limitWarn||0)>60000){nav.limitWarn=Date.now();toast("Limita de viteză nu s-a putut actualiza acum: "+e.message+".",7000)}
   }finally{limitBusy=false}
@@ -60,7 +60,7 @@ async function loadLimitZone(p){
 function fetchLimit(p,heading){
   if(!nav.on||cfg.sl==="0")return;
   const d=limitZone?hav(limitZone,p):Infinity;
-  if(d>300)loadLimitZone(p);
+  if(d>300)loadLimitZone(p).then(ok=>{if(ok)fetchLimit(p,heading)});
   if(d<=650){
     const sign=nearbySignLimit(limitZone.elements,p,heading),way=nearestWayLimit(limitZone.ways,p,heading);
     nav.lim=sign?sign.limit:way?way.limit:null;
