@@ -12,8 +12,8 @@ function initMap(){
       if(curSU&&/style\.json/.test(eu)&&!gm._ttf){gm._ttf=1;ttOff=true;curSU=null;gmReady=false;gm.setStyle(FALLBACK,{diff:false});toast("Harta TomTom nu s-a putut încărca (cheie invalidă sau fără acces la Map Display / Assets). Folosesc harta de rezervă OpenStreetMap.",10000);return}
       if(e&&e.sourceId==="sat"&&cfg.earth==="1"&&++earthErr>=3)revertEarth("Imaginile din satelit nu se încarcă. Am revenit la harta obișnuită.");
       const m=(e&&e.error&&e.error.message)||"";gm._lastErr=m;if(!gmReady||/pbf|sprite|style|json/i.test(m))toast("Hartă: "+m.slice(0,150),9000)});
-    gm.on("idle",()=>{try{b3dCheck();scheduleFacadeWindows()}catch(e){}});
-    setInterval(()=>{try{b3dCheck();if(nav.on)scheduleFacadeWindows()}catch(e){}},3000);
+    gm.on("idle",()=>{try{b3dCheck()}catch(e){}});
+    setInterval(()=>{try{b3dCheck()}catch(e){}},3000);
     if(!ttKey)setTimeout(()=>toast("Harta TomTom cere cheia TomTom: Setări → Hartă TomTom și trafic live. Până atunci văd harta de rezervă OpenStreetMap.",12000),1500);
     setTimeout(()=>{if(gm&&!gmReady&&!gm._fb){gm._fb=1;toast("Stilul hărții nu s-a încărcat. Folosesc harta de rezervă (OpenStreetMap).",12000);gm.setStyle(FALLBACK,{diff:false})}},10000);
     gm.addControl(new maplibregl.NavigationControl({showZoom:false,visualizePitch:true}),"top-right");
