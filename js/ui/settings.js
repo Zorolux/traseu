@@ -66,4 +66,4 @@ bind("dbg",()=>{
   const o=$("dbgo");if(!o)return;o.style.display="block";o.value=t;o.focus();o.select();
   try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
 });
-bind("rm",()=>{if(confirm("Ștergi hărțile, progresul și setările?")){try{localStorage.clear()}catch(e){}location.reload()}});
+bind("rm",()=>{if(confirm("Ștergi hărțile, progresul și setările?")){try{localStorage.clear()}catch(e){}try{caches.delete("traseu-road")}catch(e){}location.reload()}});
