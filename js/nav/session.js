@@ -42,9 +42,52 @@ function nearbySignLimit(elements,p,heading){
   });
   return best;
 }
+/* Limite TomTom (Snap to Roads): o singură cerere pentru tot traseul; OpenStreetMap rămâne rezerva */
+let ttSeg=[],ttSegGeo=null,ttSegAt=0,ttSegBusy=false,ttSegOff="";
+function ttLimit(p){
+  let best=null,bd=25;
+  ttSeg.forEach(x=>{const sn=snapTo(p,x.g);if(sn&&sn.d<bd){bd=sn.d;best=x.v}});
+  return best;
+}
+function ttPoints(geo,from){
+  const pts=[];let len=0;
+  for(let i=from;i<geo.length-1&&len<95000&&pts.length<4900;i++){
+    const a=geo[i],b=geo[i+1],A={lat:a[0],lon:a[1]},B={lat:b[0],lon:b[1]},d=hav(A,B);
+    if(!d)continue;
+    const n=Math.max(1,Math.ceil(d/40)),h=Math.round(limitBearing(A,B));
+    for(let k=0;k<n;k++)pts.push({type:"Feature",geometry:{type:"Point",coordinates:[+(a[1]+(b[1]-a[1])*k/n).toFixed(6),+(a[0]+(b[0]-a[0])*k/n).toFixed(6)]},properties:{heading:h}});
+    len+=d;
+  }
+  return pts;
+}
+async function ttLoad(p){
+  const geo=nav.geo;
+  if(!ttKey||ttSegOff===ttKey||ttSegBusy||!geo||geo.length<2||Date.now()-ttSegAt<60000)return;
+  if(geo===ttSegGeo&&(ttLimit(p)||Date.now()-ttSegAt<300000))return;
+  /* traseu nou, dar deja acoperit: nu consum altă cerere */
+  if(geo!==ttSegGeo&&ttSeg.length&&[0,.2,.4,.6,.8].every(f=>{const g=geo[Math.floor(f*(geo.length-1))];return ttLimit({lat:g[0],lon:g[1]})})){ttSegGeo=geo;return}
+  const points=ttPoints(geo,Math.max(0,(nav.si0||0)-1));
+  if(points.length<2)return;
+  ttSegBusy=true;ttSegAt=Date.now();ttSegGeo=geo;
+  const key=ttKey,ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
+  try{
+    const fields="{route{type,geometry{type,coordinates},properties{speedLimits{value,unit,type}}}}";
+    const r=await fetch("https://api.tomtom.com/snapToRoads/1?key="+encodeURIComponent(key)+"&fields="+encodeURIComponent(fields)+"&vehicleType=PassengerCar&measurementSystem=metric",
+      {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({points}),signal:ac.signal});
+    if(r.status===403){ttSegOff=key;toast("Limite TomTom: cheia nu are acces la Snap to Roads API. Folosesc OpenStreetMap.",9000);return}
+    if(!r.ok){toast("Limite TomTom indisponibile (HTTP "+r.status+"). Folosesc OpenStreetMap.",7000);return}
+    const j=await r.json();
+    ttSeg=(j.route||[]).map(x=>{const l=x.properties&&x.properties.speedLimits;
+      return l&&l.value>0&&l.type!=="Recommended"&&x.geometry?{v:Math.round(l.value*(l.unit==="mph"?1.609344:1)),g:x.geometry.coordinates.map(c=>[c[1],c[0]])}:null}).filter(Boolean);
+    toast(ttSeg.length?"Limite de viteză TomTom încărcate pentru traseu.":"TomTom nu are limite pe acest traseu. Folosesc OpenStreetMap.",4000);
+  }catch(e){toast("Limite TomTom: eroare de rețea. Folosesc OpenStreetMap.",6000)}
+  finally{clearTimeout(timer);ttSegBusy=false}
+}
 /* Limitele se calculează local din zona descărcată (vezi loadZone în road/signs.js) */
 async function fetchLimit(p,heading){
   if(!nav.on||cfg.sl==="0")return;
+  ttLoad(p);
+  const tv=ttLimit(p);if(tv){nav.lim=tv;paintLim(nav.sp||0);return}
   await roadReady;
   let hit=zoneNear(p);
   if(!hit||hit.d>300){
@@ -59,7 +102,7 @@ async function fetchLimit(p,heading){
   if(hit)applyLimit(hit.z,p,heading);else{nav.lim=null;paintLim(nav.sp||0)}
 }
 function applyLimit(z,p,heading){
-  if(!nav.on)return;
+  if(!nav.on||ttLimit(p))return;
   const ways=z.elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""));
   const sign=nearbySignLimit(z.elements,p,heading),way=nearestWayLimit(ways,p,heading);
   nav.lim=sign?sign.limit:way?way.limit:null;
