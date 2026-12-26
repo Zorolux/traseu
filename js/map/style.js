@@ -156,10 +156,13 @@ function osmBuildings(why){
 }
 /* după ce harta se liniștește la zoom ≥15 verific dacă clădirile TomTom chiar apar (cu înălțimi); dacă nu, trec pe rezervă */
 function b3dCheck(){
-  if(!gm||!gmReady||gm._b3d||gm.getZoom()<14.5)return;
+  if(!gm||!gmReady||gm.getZoom()<14.5)return;
+  /* reverific clădirile TomTom după ce m-am mutat peste 500 m; cele OSM rămân */
+  const c=gm.getCenter(),here={lat:c.lat,lon:c.lng};
+  if(gm._b3d&&(gm.getLayer("tt-3d-o-w")||!gm._b3dAt||hav(gm._b3dAt,here)<500)){if(!gm._b3dAt)gm._b3dAt=here;return}
   if(typeof gm.loaded==="function"&&!gm.loaded())return;
   if(!curSU){osmBuildings("Harta de rezervă");return}
-  gm._b3d=1;
+  gm._b3d=1;gm._b3dAt=here;
   const ids=gm.getStyle().layers.filter(l=>/^tt-3d-w/.test(l.id)).map(l=>l.id);
   let f=[];try{f=ids.length?gm.queryRenderedFeatures({layers:ids}):[]}catch(e){}
   const withH=f.filter(x=>+(x.properties&&x.properties.height)>0).length;
