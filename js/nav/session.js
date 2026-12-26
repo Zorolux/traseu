@@ -42,27 +42,29 @@ function nearbySignLimit(elements,p,heading){
   });
   return best;
 }
-let limitRequest=0,limitBusy=false;
-async function fetchLimit(p,heading){
-  if(!nav.on||limitBusy)return;
-  const now=Date.now(),nearChange=typeof sgData!=="undefined"&&sgData.p.features.some(f=>hav(p,{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]})<100);
-  if(nav.lq&&hav(nav.lq,p)<(nearChange?20:100)&&now-nav.lqt<(nearChange?2500:20000))return;
-  const request=++limitRequest;
-  nav.lq=p;nav.lqt=now;
-  const q='[out:json][timeout:8];(way(around:35,'+p.lat+','+p.lon+')[highway];node(around:35,'+p.lat+','+p.lon+')[maxspeed];node(around:35,'+p.lat+','+p.lon+')[\"traffic_sign:maxspeed\"];);out body geom;';
-  let elements=null,lastError=null;
-  limitBusy=true;
-  try{elements=(await overpass(q,8000)).elements}catch(e){lastError=e}finally{limitBusy=false}
-  if(request!==limitRequest||!nav.on)return;
-  if(!elements){
-    /* păstrează ultima limită cunoscută cât timp e recentă și aproape */
-    if(!nav.limAt||Date.now()-nav.limAt>45000||hav(nav.limPos,p)>300)nav.lim=null;
-    if(!nav.lim&&Date.now()-(nav.limitWarn||0)>60000){nav.limitWarn=Date.now();toast("Limita de viteză nu s-a putut actualiza acum: "+lastError.message+".",7000)}
-    paintLim(nav.sp||0);return;
-  }
-  const ways=elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""));
-  const sign=nearbySignLimit(elements,p,heading),way=nearestWayLimit(ways,p,heading);
-  nav.lim=sign?sign.limit:way?way.limit:null;nav.limitWarn=0;nav.limAt=Date.now();nav.limPos=p;
+/* Limitele se descarcă pe zone (raza 700 m) și se calculează apoi local, la fiecare poziție GPS */
+let limitZone=null,limitBusy=false,limitTry=0;
+async function loadLimitZone(p){
+  if(limitBusy||Date.now()-limitTry<10000)return;
+  limitBusy=true;limitTry=Date.now();
+  const at="(around:700,"+p.lat+","+p.lon+")";
+  const q='[out:json][timeout:15];(way'+at+'[highway][maxspeed];way'+at+'[highway]["maxspeed:forward"];way'+at+'[highway]["maxspeed:backward"];node'+at+'[maxspeed];node'+at+'["traffic_sign:maxspeed"];);out body geom;';
+  try{
+    const elements=(await overpass(q,15000)).elements;
+    limitZone={lat:p.lat,lon:p.lon,elements,ways:elements.filter(el=>el.type==="way"&&el.tags&&!/^(footway|path|steps|cycleway|pedestrian|track|bridleway|service)$/.test(el.tags.highway||""))};
+    nav.limitWarn=0;
+  }catch(e){
+    if(nav.on&&!nav.lim&&Date.now()-(nav.limitWarn||0)>60000){nav.limitWarn=Date.now();toast("Limita de viteză nu s-a putut actualiza acum: "+e.message+".",7000)}
+  }finally{limitBusy=false}
+}
+function fetchLimit(p,heading){
+  if(!nav.on||cfg.sl==="0")return;
+  const d=limitZone?hav(limitZone,p):Infinity;
+  if(d>300)loadLimitZone(p);
+  if(d<=650){
+    const sign=nearbySignLimit(limitZone.elements,p,heading),way=nearestWayLimit(limitZone.ways,p,heading);
+    nav.lim=sign?sign.limit:way?way.limit:null;
+  }else nav.lim=null;
   paintLim(nav.sp||0);
 }
 function paintLim(sp){
@@ -76,7 +78,7 @@ async function startNav(t){
   const one=t&&typeof t.lat==="number"?t:null,m=M();
   if(!m||(!one&&(!m.last||!m.last.route[1]))||!navigator.geolocation)return;
   if(one){if(!manual)await getLoc(true);if(!start){toast("Setează mai întâi locația de start.",6000);openSheet();return}}
-  closePc();try{exitGps()}catch(e){}document.body.classList.add("navon");limitRequest++;nav.lim=null;nav.limAt=0;nav.lq=null;nav.limitWarn=0;nav.al=0;nav.fx=0;nav.pv=null;nav.dOff=0;nav.on=1;try{gDraw()}catch(e){}nav.busy=0;nav.mute=cfg.voice!=="1"?1:0;nav.ov=0;nav.fit=0;nav.zo=0;nav.zk=0;nav.d3=1;nav.last=null;$("n3").textContent="3D";$("nvm").textContent=nav.mute?"🔇":"🔊";$("sheet").hidden=true;$("fab").hidden=true;$("f4").hidden=$("f3").hidden=true;nav.tgt=one||m.last.route[1];nav.single=!!one;nav.gq=one&&one.gq?one.gq.slice():null;nav.pos=start;nav.v=0;nav.vf=0;nav.free=0;nav.s=0;nav.sf=0;nav.cum=[0];nav.L=0;nav.sM=[];nav.lt=0;nav.ui=0;nav.pi=-1;nav.stillT=0;nav.rr=0;nav.wrong=0;nav.off=0;
+  closePc();try{exitGps()}catch(e){}document.body.classList.add("navon");nav.lim=null;nav.limitWarn=0;nav.al=0;nav.fx=0;nav.pv=null;nav.dOff=0;nav.on=1;try{gDraw()}catch(e){}nav.busy=0;nav.mute=cfg.voice!=="1"?1:0;nav.ov=0;nav.fit=0;nav.zo=0;nav.zk=0;nav.d3=1;nav.last=null;$("n3").textContent="3D";$("nvm").textContent=nav.mute?"🔇":"🔊";$("sheet").hidden=true;$("fab").hidden=true;$("f4").hidden=$("f3").hidden=true;nav.tgt=one||m.last.route[1];nav.single=!!one;nav.gq=one&&one.gq?one.gq.slice():null;nav.pos=start;nav.v=0;nav.vf=0;nav.free=0;nav.s=0;nav.sf=0;nav.cum=[0];nav.L=0;nav.sM=[];nav.lt=0;nav.ui=0;nav.pi=-1;nav.stillT=0;nav.rr=0;nav.wrong=0;nav.off=0;
   $("nv").hidden=false;$("mapc").classList.add("fs");$("mx").hidden=true;$("nvd").textContent="Se calculează…";$("nvx").textContent="";$("nvn").textContent=nav.tgt.name||"Start";
   nav.tf=1;nav.tfAt=0;nav.hot=null;nav.dl0=0;nav.o0=0;nav.oLast=0;lastD=null;try{hideDly()}catch(e){}
   try{$("nvf").hidden=true;nvfK=nvfP="";nvfN=0}catch(e){}
@@ -138,7 +140,7 @@ async function onPos(pos){
     navLeg(from,hg).catch(()=>{}).finally(()=>{nav.rr=0});
   }
 }
-function stopNav(){try{localStorage.removeItem("traseu_nav")}catch(e){}try{hideDly()}catch(e){}limitRequest++;nav.single=false;nav.gq=null;nav.on=0;nav.busy=0;if(nav.w!=null)navigator.geolocation.clearWatch(nav.w);nav.w=null;try{nav.wl&&nav.wl.release()}catch(e){}
+function stopNav(){try{localStorage.removeItem("traseu_nav")}catch(e){}try{hideDly()}catch(e){}nav.single=false;nav.gq=null;nav.on=0;nav.busy=0;if(nav.w!=null)navigator.geolocation.clearWatch(nav.w);nav.w=null;try{nav.wl&&nav.wl.release()}catch(e){}
   cancelAnimationFrame(nav.raf);cancelAnimationFrame(nav.raf2);clearTimeout(nav.ovt);$("lim").hidden=true;$("spd").classList.remove("over");if(mk3){mk3.remove();mk3=null}if(mkT){mkT.remove();mkT=null}nav.tgtM=null;m3=null;if(gm&&gmReady){gm.getSource("nrt").setData(EMPTY);gm.getSource("ndone").setData(EMPTY);["rt-c","rt-l"].forEach(id=>{try{gm.setLayoutProperty(id,"visibility","visible")}catch(e){}});nav.tfs=[];applyTf();gm.easeTo({pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0},duration:600})}nav.last=null;nav.ov=0;nav.fit=0;nav.zo=0;document.body.classList.remove("navon");try{gDraw();if(gst.length)gCalc()}catch(e){}$("nvo").classList.remove("on");$("sheet").hidden=false;$("fab").hidden=false;$("f4").hidden=$("f3").hidden=false;$("f3").textContent="3D";setSnap(snap,false);$("nv").hidden=true;$("mapc").classList.remove("fs");$("mx").hidden=false;$("mx").textContent="⤢";setTimeout(()=>gm&&gm.resize(),60);try{speechSynthesis.cancel()}catch(e){}}
 $("nvs").onclick=()=>nav.demo?stopTrafficDemo():stopNav();$("n3").onclick=()=>{nav.d3=!nav.d3;$("n3").textContent=nav.d3?"3D":"2D"};$("nvm").onclick=()=>{nav.mute=!nav.mute;$("nvm").textContent=nav.mute?"🔇":"🔊"};
 $("mx").onclick=()=>{const c=$("mapc").classList.toggle("fs");$("mx").textContent=c?"✕":"⤢";setTimeout(()=>gm&&gm.resize(),60)};
